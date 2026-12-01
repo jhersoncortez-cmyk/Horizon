@@ -1,0 +1,407 @@
+/* ==========================================================================
+   1. PALETA DE COLORES Y VARIABLES GLOBALES (ESTACIÓN HORIZON IoT)
+   Cambiar estas variables actualiza el tema general en toda la página.
+   ========================================================================== */
+:root {
+  --bg-main: #eef3f8;          /* Color de fondo general de la pantalla */
+  --bg-card: #ffffff;          /* Color de fondo de los bloques/tarjetas */
+  --text-primary: #0f172a;     /* Color principal del texto oscuro */
+  --text-secondary: #475569;   /* Color secundario para subtítulos y etiquetas */
+  --border-color: #cbd5e1;     /* Color de bordes en inputs y divisores */
+  --primary: #0284c7;          /* Color principal (botones primarios y acentos) */
+  --primary-hover: #0369a1;    /* Color del botón principal al pasar el mouse */
+  --secondary: #0f2942;        /* Color oscuro institucional (barra superior y botón secundario) */
+  --fresh-color: #16a34a;      /* Color verde: nivel bajo de etileno (óptimo) */
+  --fresh-bg: #dcfce7;         /* Fondo suave verde para alerta óptima */
+  --mid-color: #d97706;        /* Color ámbar: nivel medio de etileno */
+  --mid-bg: #fef3c7;           /* Fondo suave ámbar para alerta media */
+  --critical-color: #dc2626;   /* Color rojo: límite máximo / venta urgente */
+  --critical-bg: #fee2e2;      /* Fondo suave rojo para alerta crítica */
+  --radius: 10px;              /* Redondeo de esquinas en tarjetas */
+  --shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.08), 0 2px 4px -2px rgba(0, 0, 0, 0.05);
+}
+
+/* ==========================================================================
+   2. RESETEO GENERAL Y TIPOGRAFÍA
+   Afecta a todos los elementos base del documento.
+   ========================================================================== */
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+}
+
+body {
+  background-color: var(--bg-main); /* Cambia el fondo exterior de toda la web */
+  color: var(--text-primary);      /* Cambia el color base de textos sueltos */
+  line-height: 1.5;
+  padding-bottom: 2rem;
+}
+
+/* ==========================================================================
+   3. CABECERA SUPERIOR (TOPBAR) Y TÍTULO HORIZON
+   Controla la barra superior, el nombre "Horizon" y el estado del Arduino.
+   ========================================================================== */
+.topbar {
+  background-color: var(--secondary); /* Cambia el fondo de la barra superior */
+  color: #ffffff;
+  padding: 1.25rem 2rem;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+
+.brand h1 {
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: #ffffff; /* Color de "Estación" y "IoT" */
+}
+
+.brand h1 span {
+  color: #38bdf8; /* Cambia el color de la palabra "Horizon" en el título */
+}
+
+.brand p {
+  font-size: 0.85rem;
+  color: #cbd5e1; /* Cambia el color del subtítulo del proyecto */
+}
+
+.hardware-controls {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+/* Indicador de estado del Arduino Uno (Desconectado / Conectado) */
+.status-badge {
+  padding: 0.35rem 0.75rem;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.status-badge.disconnected {
+  background-color: #334155; /* Fondo cuando el Arduino está desconectado */
+  color: #f8fafc;            /* Texto cuando el Arduino está desconectado */
+}
+
+.status-badge.connected {
+  background-color: var(--fresh-color); /* Fondo cuando el Arduino está conectado */
+  color: #ffffff;                       /* Texto cuando el Arduino está conectado */
+}
+
+/* ==========================================================================
+   4. BOTONES Y BOTÓN "VOLVER AL INICIO"
+   Define colores de fondo y color de letra de cada tipo de botón.
+   ========================================================================== */
+.btn {
+  padding: 0.6rem 1.1rem;
+  border: none;
+  border-radius: 6px;
+  font-weight: 600;
+  font-size: 0.9rem;
+  cursor: pointer;
+  transition: background-color 0.2s, transform 0.1s;
+}
+
+.btn:active {
+  transform: scale(0.98);
+}
+
+.btn-primary {
+  background-color: var(--primary); /* Fondo del botón principal */
+  color: #ffffff;                  /* Letra blanca del botón principal */
+}
+
+.btn-primary:hover {
+  background-color: var(--primary-hover); /* Fondo al pasar el cursor */
+}
+
+.btn-secondary {
+  background-color: var(--secondary); /* Fondo del botón secundario */
+  color: #ffffff;                    /* Letra blanca del botón secundario */
+}
+
+.btn-secondary:hover {
+  background-color: #1e3a5f; /* Fondo secundario al pasar el cursor */
+}
+
+/* Botón "Volver al inicio": fondo celeste/azul y letras blancas garantizadas */
+.btn-home {
+  background-color: #0ea5e9; /* Cambia el fondo celeste/azul de "Volver al inicio" */
+  color: #ffffff;            /* Mantiene la letra en blanco para alto contraste */
+  border: 1px solid #7dd3fc; /* Borde claro opcional */
+}
+
+.btn-home:hover {
+  background-color: #0284c7; /* Tono al pasar el cursor sobre "Volver al inicio" */
+  color: #ffffff;
+}
+
+.btn-outline {
+  background-color: #0284c7; /* Fondo del botón "Automático" */
+  border: 1px solid #0369a1; /* Borde del botón "Automático" */
+  color: #ffffff;            /* Letra blanca para visibilidad */
+}
+
+.btn-outline:hover {
+  background-color: #0369a1;
+  color: #ffffff;
+}
+
+.full-width {
+  width: 100%;
+  margin-top: 0.5rem;
+}
+
+/* ==========================================================================
+   5. DISTRIBUCIÓN PRINCIPAL Y TARJETAS DE CONTENIDO
+   Controla el ancho máximo, separación y aspecto de cada sección.
+   ========================================================================== */
+.dashboard-grid {
+  max-width: 1100px;
+  margin: 1.5rem auto;
+  padding: 0 1.5rem;
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1.5rem;
+}
+
+.card {
+  background-color: var(--bg-card); /* Cambia el color de fondo de las tarjetas */
+  border-radius: var(--radius);
+  padding: 1.5rem;
+  box-shadow: var(--shadow);
+  border: 1px solid #dbe4ee;
+}
+
+.card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 1.25rem;
+  padding-bottom: 0.75rem;
+  border-bottom: 1px solid #e2e8f0;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.card-header h2 {
+  font-size: 1.15rem;
+  color: var(--text-primary); /* Cambia el color de los títulos de cada vista */
+}
+
+/* ==========================================================================
+   6. SELECTOR DE UNIDAD (PIMIENTO: POR KILO / POR UNIDAD)
+   ========================================================================== */
+.product-selector {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.product-selector label {
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.product-selector select {
+  padding: 0.45rem 0.8rem;
+  border-radius: 6px;
+  border: 1px solid var(--border-color);
+  font-weight: 600;
+  font-size: 0.95rem;
+  background-color: #f8fafc; /* Fondo del desplegable */
+  color: var(--text-primary);  /* Texto del desplegable */
+}
+
+/* ==========================================================================
+   7. MEDIDOR DE GAS ETILENO (PPM) Y ALERTAS DE ESTADO
+   Controla la barra de medición de 0 al máximo, punto medio y alertas.
+   ========================================================================== */
+.gauge-container {
+  background-color: #f8fafc; /* Fondo del contenedor del medidor */
+  padding: 1.25rem;
+  border-radius: 8px;
+  border: 1px solid #e2e8f0;
+}
+
+.gauge-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin-bottom: 0.75rem;
+}
+
+.sensor-label {
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.ppm-value {
+  font-size: 1.75rem;
+  color: var(--text-primary); /* Color del número grande en ppm */
+}
+
+.meter-track {
+  width: 100%;
+  height: 26px;
+  background-color: #e2e8f0; /* Color de fondo vacío de la barra de gas */
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.meter-fill {
+  height: 100%;
+  width: 0%;
+  background-color: var(--fresh-color); /* Color inicial de relleno de la barra */
+  transition: width 0.35s ease, background-color 0.35s ease;
+}
+
+.meter-labels {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 0.5rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--text-secondary); /* Color de etiquetas 0, Medio y Máximo */
+}
+
+.alert-box {
+  margin-top: 1rem;
+  padding: 0.85rem 1rem;
+  border-radius: 6px;
+  font-size: 0.95rem;
+  border-left: 5px solid;
+}
+
+.alert-box.status-fresh {
+  background-color: var(--fresh-bg);    /* Fondo alerta nivel bajo */
+  color: #14532d;                       /* Texto alerta nivel bajo */
+  border-color: var(--fresh-color);     /* Borde izquierdo nivel bajo */
+}
+
+.alert-box.status-mid {
+  background-color: var(--mid-bg);      /* Fondo alerta nivel medio */
+  color: #78350f;                       /* Texto alerta nivel medio */
+  border-color: var(--mid-color);       /* Borde izquierdo nivel medio */
+}
+
+.alert-box.status-critical {
+  background-color: var(--critical-bg); /* Fondo alerta nivel crítico */
+  color: #7f1d1d;                       /* Texto alerta nivel crítico */
+  border-color: var(--critical-color);  /* Borde izquierdo nivel crítico */
+}
+
+/* ==========================================================================
+   8. BARRA DE SIMULACIÓN DEL PROTOTIPO
+   ========================================================================== */
+.simulation-bar {
+  margin-top: 1rem;
+  padding-top: 0.75rem;
+  border-top: 1px dashed var(--border-color);
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+}
+
+.simulation-bar input[type="range"] {
+  width: 100%;
+  cursor: pointer;
+}
+
+/* ==========================================================================
+   9. CAMPOS DE COSTO / VENTA Y CUADROS DE PRECIO AJUSTADO
+   Controla las cajas inferiores de costo, venta estándar y precio ajustado.
+   ========================================================================== */
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 1rem;
+}
+
+.form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.form-group label {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.form-group input {
+  padding: 0.55rem 0.75rem;
+  border: 1px solid var(--border-color);
+  border-radius: 6px;
+  font-size: 0.95rem;
+  background-color: #ffffff;
+  color: var(--text-primary);
+}
+
+.form-actions {
+  grid-column: span 2;
+}
+
+.pricing-cards {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.85rem;
+}
+
+.price-box {
+  background-color: #f8fafc; /* Fondo de cuadros de costo y venta estándar */
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  padding: 1rem;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 0.3rem;
+}
+
+.price-box.highlight {
+  background-color: #eff6ff; /* Fondo destacado del cuadro "Precio Ajustado" */
+  border-color: #93c5fd;     /* Borde destacado del cuadro "Precio Ajustado" */
+}
+
+.price-box span {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.price-box strong {
+  font-size: 1.35rem;
+  color: var(--text-primary); /* Color del monto en los cuadros */
+}
+
+.price-box.highlight strong {
+  color: var(--primary); /* Color del monto sugerido/ajustado */
+}
+
+.price-box small {
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+}
+
+/* ==========================================================================
+   10. DISEÑO RESPONSIVO (CELULARES Y PANTALLAS PEQUEÑAS)
+   ========================================================================== */
+@media (max-width: 768px) {
+  .pricing-cards,
+  .form-grid {
+    grid-template-columns: 1fr;
+  }
+  .form-actions {
+    grid-column: span 1;
+  }
+}
