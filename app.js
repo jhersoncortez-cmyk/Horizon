@@ -1,60 +1,125 @@
 const HORIZON_CONFIG = {
-  apiBase: "http://127.0.0.1:5000",
-  pollMs: 2000
+  cloudApiBase: "",
+  localApiBase: "http://127.0.0.1:5000",
+  deteccionPollMs: 1500,
+  lotesPollMs: 2500
 };
 
 const horizonState = {
   started: false,
   lastDetection: null,
   selectedProduct: null,
-  pollId: null
+  deteccionTimer: null,
+  lotesTimer: null,
+  activeApiBase: null
 };
 
-function ensureStartBar() {
-  if (document.getElementById("horizon-start-panel")) return;
+function getCandidateBases() {
+  const list = [];
+  if (HORIZON_CONFIG.cloudApiBase && HORIZON_CONFIG.cloudApiBase.trim() !== "") {
+    list.push(HORIZON_CONFIG.cloudApiBase.trim().replace(/\/+$/, ""));
+  }
+  if (!list.includes(HORIZON_CONFIG.localApiBase)) {
+    list.push(HORIZON_CONFIG.localApiBase);
+  }
+  return list;
+}
 
-  const target =
-    document.querySelector("[data-horizon-start]") ||
-    document.querySelector("header") ||
-    document.querySelector("main") ||
-    document.body;
+async function apiFetch(path, options = {}) {
+  const bases = horizonState.activeApiBase
+    ? [horizonState.activeApiBase, ...getCandidateBases().filter((b) => b !== horizonState.activeApiBase)]
+    : getCandidateBases();
+
+  for (const base of bases) {
+    try {
+      const res = await fetch(`${base}${path}`, {
+        headers: { "Content-Type": "application/json" },
+        ...options
+      });
+      if (res.ok) {
+        horizonState.activeApiBase = base;
+        return await res.json();
+      }
+    } catch (_) {
+      // Intenta la siguiente base
+    }
+  }
+  return null;
+}
+
+function encontrarContenedorModos() {
+  const candidatos = Array.from(document.querySelectorAll("div, section, article"));
+  for (const el of candidatos) {
+    const texto = (el.textContent || "").toLowerCase();
+    const tienePlatano = texto.includes("plátano") || texto.includes("platano");
+    const tienePimiento = texto.includes("pimiento");
+    const tieneAutomatico = texto.includes("automático") || texto.includes("automatico");
+    const tieneBotones = el.querySelectorAll("button").length >= 2;
+    if (tienePlatano && tienePimiento && tieneAutomatico && tieneBotones && el.children.length <= 4) {
+      return el;
+    }
+  }
+  return null;
+}
+
+function renderizarPanelPrincipal() {
+  const panelExistente = document.getElementById("horizon-main-control");
+  if (panelExistente) return;
+
+  const contenedorModos = encontrarContenedorModos();
+  const target = contenedorModos || document.querySelector("main") || document.body;
 
   const box = document.createElement("div");
-  box.id = "horizon-start-panel";
+  box.id = "horizon-main-control";
   box.style.cssText =
-    "display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:12px;margin:12px 0;border-radius:10px;background:#f4f6f8;border:1px solid #d0d7de;";
+    "display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:24px;margin:16px auto;max-width:760px;border-radius:12px;background:#ffffff;border:1px solid #d9e2ec;box-shadow:0 4px 14px rgba(15,23,42,0.06);text-align:center;";
 
   box.innerHTML = `
-    <button id="btn-horizon-iniciar" type="button" style="padding:10px 18px;font-weight:700;cursor:pointer;border-radius:8px;border:none;background:#16a34a;color:#fff;">
+    <button id="btn-horizon-iniciar" type="button" style="padding:12px 28px;font-size:16px;font-weight:700;cursor:pointer;border-radius:8px;border:none;background:#16a34a;color:#ffffff;">
       Iniciar
     </button>
-    <span id="horizon-estado-texto" style="font-size:14px;">Presiona Iniciar para detectar con ESP32-CAM y sensores</span>
-    <div id="horizon-decision-group" style="display:none;gap:8px;align-items:center;">
-      <strong id="horizon-detectado-etiqueta"></strong>
-      <button id="btn-horizon-confirmar" type="button" style="padding:8px 14px;cursor:pointer;border-radius:8px;border:none;background:#2563eb;color:#fff;">
+    <span id="horizon-estado-texto" style="font-size:14px;color:#1e293b;font-weight:500;">
+      Presiona Iniciar para conectar con ESP32-CAM y sensores
+    </span>
+    <span id="horizon-db-badge" style="font-size:12px;padding:4px 10px;border-radius:999px;background:#f1f5f9;color:#334155;border:1px solid #cbd5e1;">
+      API local inactiva
+    </span>
+    <div id="horizon-decision-group" style="display:none;flex-wrap:wrap;gap:10px;align-items:center;justify-content:center;margin-top:6px;padding:10px 14px;border-radius:10px;background:#f8fafc;border:1px solid #cbd5e1;">
+      <strong id="horizon-detectado-etiqueta" style="color:#0f172a;"></strong>
+      <button id="btn-horizon-confirmar" type="button" style="padding:8px 16px;font-weight:600;cursor:pointer;border-radius:8px;border:none;background:#2563eb;color:#ffffff;">
         Confirmar
       </button>
-      <button id="btn-horizon-rechazar" type="button" style="padding:8px 14px;cursor:pointer;border-radius:8px;border:none;background:#dc2626;color:#fff;">
+      <button id="btn-horizon-rechazar" type="button" style="padding:8px 16px;font-weight:600;cursor:pointer;border-radius:8px;border:none;background:#dc2626;color:#ffffff;">
         Rechazar
       </button>
     </div>
   `;
 
-  target.prepend(box);
+  if (contenedorModos) {
+    contenedorModos.innerHTML = "";
+    contenedorModos.appendChild(box);
+  } else {
+    target.prepend(box);
+  }
 
   document.getElementById("btn-horizon-iniciar").addEventListener("click", async () => {
     horizonState.started = true;
+    horizonState.selectedProduct = null;
     horizonState.lastDetection = null;
+
     document.getElementById("horizon-estado-texto").textContent =
-      "Detectando muestra (ESP32-CAM + MQ-3 / MQ-135)...";
+      "Conectado: iniciando detección automática con ESP32-CAM y sensores...";
+
     await consultarDeteccion(true);
-    iniciarSondeo();
+    iniciarSondeoDeteccion();
   });
 
+  // Confirmar -> flujo de plátano
   document.getElementById("btn-horizon-confirmar").addEventListener("click", () => {
     aplicarProducto("platano", true);
   });
 
+  // Rechazar -> cambia automáticamente a pimiento
   document.getElementById("btn-horizon-rechazar").addEventListener("click", () => {
     aplicarProducto("pimiento", false);
   });
@@ -64,8 +129,8 @@ function aplicarProducto(producto, confirmado) {
   horizonState.selectedProduct = producto;
   document.getElementById("horizon-decision-group").style.display = "none";
   document.getElementById("horizon-estado-texto").textContent = confirmado
-    ? `Confirmado: flujo activo en ${producto.toUpperCase()}`
-    : "Rechazado: cambiado automáticamente a PIMIENTO";
+    ? `Flujo activo automático en ${producto.toUpperCase()}`
+    : "Rechazado: flujo cambiado automáticamente a PIMIENTO";
 
   document.querySelectorAll("[data-producto], [data-seccion-producto]").forEach((el) => {
     const val = el.getAttribute("data-producto") || el.getAttribute("data-seccion-producto");
@@ -94,11 +159,11 @@ function pintarLecturas(data) {
   const prod = data.producto === "pimiento" ? "pimiento" : "platano";
   const label = document.getElementById("horizon-detectado-etiqueta");
   const group = document.getElementById("horizon-decision-group");
-  if (label && group) {
+  if (label && group && horizonState.started && !horizonState.selectedProduct) {
     const sim = data.similitud_bd != null ? ` | Similitud BD: ${data.similitud_bd}%` : "";
     const est = data.estado ? ` | Estado: ${data.estado}` : "";
     label.textContent = `Detectado: ${prod.toUpperCase()}${sim}${est}`;
-    group.style.display = "inline-flex";
+    group.style.display = "flex";
   }
 
   const campos = {
@@ -123,26 +188,78 @@ function pintarLecturas(data) {
   }
 }
 
-async function consultarDeteccion(esPost = false) {
-  try {
-    const res = await fetch(`${HORIZON_CONFIG.apiBase}${esPost ? "/api/escanear" : "/api/deteccion/actual"}`, {
-      method: esPost ? "POST" : "GET",
-      headers: { "Content-Type": "application/json" },
-      body: esPost ? JSON.stringify({ accion: "iniciar" }) : undefined
+function pintarLotesDesdeBD(lotes) {
+  const badge = document.getElementById("horizon-db-badge");
+  if (!Array.isArray(lotes)) {
+    if (badge) {
+      badge.textContent = "API local inactiva";
+      badge.style.background = "#fee2e2";
+      badge.style.color = "#991b1b";
+      badge.style.borderColor = "#fca5a5";
+    }
+    return;
+  }
+
+  if (badge) {
+    badge.textContent = `Neon conectado (${lotes.length} lotes)`;
+    badge.style.background = "#dcfce7";
+    badge.style.color = "#166534";
+    badge.style.borderColor = "#86efac";
+  }
+
+  const ultimoPlatano = lotes.find((l) => l.producto === "platano");
+  const ultimoPimiento = lotes.find((l) => l.producto === "pimiento");
+
+  if (ultimoPlatano) {
+    document.querySelectorAll("[data-precio-platano]").forEach((el) => {
+      el.textContent = `S/ ${Number(ultimoPlatano.precio_sugerido ?? ultimoPlatano.precio_venta ?? 0).toFixed(2)}`;
     });
-    if (!res.ok) return;
-    const data = await res.json();
-    pintarLecturas(data);
-  } catch (_) {}
+  }
+
+  if (ultimoPimiento) {
+    document.querySelectorAll("[data-precio-pimiento]").forEach((el) => {
+      el.textContent = `S/ ${Number(ultimoPimiento.precio_sugerido ?? ultimoPimiento.precio_venta ?? 0).toFixed(2)}`;
+    });
+  }
+
+  const contenedorLista = document.querySelector("#lotes-en-vivo, [data-lotes-live]");
+  if (contenedorLista) {
+    contenedorLista.innerHTML = lotes
+      .slice(0, 8)
+      .map((item) => {
+        const precio = Number(item.precio_sugerido ?? item.precio_venta ?? 0).toFixed(2);
+        return `<li>#${item.id} · <strong>${item.producto}</strong> (${item.estado_calidad || "optimo"}) · Precio: <strong>S/ ${precio}</strong> · MQ-135: ${item.etileno_ppm ?? 0}</li>`;
+      })
+      .join("");
+  }
 }
 
-function iniciarSondeo() {
-  if (horizonState.pollId) clearInterval(horizonState.pollId);
-  horizonState.pollId = setInterval(() => {
+async function consultarDeteccion(esPost = false) {
+  const data = await apiFetch(esPost ? "/api/escanear" : "/api/deteccion/actual", {
+    method: esPost ? "POST" : "GET",
+    body: esPost ? JSON.stringify({ accion: "iniciar_automatico" }) : undefined
+  });
+  if (data) pintarLecturas(data);
+}
+
+async function consultarLotesEnVivo() {
+  const lotes = await apiFetch("/api/lotes");
+  pintarLotesDesdeBD(lotes);
+}
+
+function iniciarSondeoDeteccion() {
+  if (horizonState.deteccionTimer) clearInterval(horizonState.deteccionTimer);
+  horizonState.deteccionTimer = setInterval(() => {
     if (horizonState.started && !horizonState.selectedProduct) {
       consultarDeteccion(false);
     }
-  }, HORIZON_CONFIG.pollMs);
+  }, HORIZON_CONFIG.deteccionPollMs);
+}
+
+function iniciarSondeoLotes() {
+  consultarLotesEnVivo();
+  if (horizonState.lotesTimer) clearInterval(horizonState.lotesTimer);
+  horizonState.lotesTimer = setInterval(consultarLotesEnVivo, HORIZON_CONFIG.lotesPollMs);
 }
 
 function configurarCalculoCostoUnitario() {
@@ -164,6 +281,7 @@ function configurarCalculoCostoUnitario() {
 }
 
 document.addEventListener("DOMContentLoaded", () => {
-  ensureStartBar();
+  renderizarPanelPrincipal();
   configurarCalculoCostoUnitario();
+  iniciarSondeoLotes();
 });
