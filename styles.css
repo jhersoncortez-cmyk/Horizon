@@ -1,5 +1,5 @@
 ﻿body { font-family: Arial, sans-serif; background: #f3f4f6; color: #111827; margin: 0; padding: 24px; }
-.contenedor { max-width: 920px; margin: 0 auto; }
+.contenedor { max-width: 940px; margin: 0 auto; }
 .tarjeta { background: #ffffff; border-radius: 12px; padding: 22px; margin-bottom: 18px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); }
 .etiqueta { display: inline-block; background: #fef3c7; color: #92400e; padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: bold; }
 .descripcion { color: #4b5563; }
@@ -11,11 +11,12 @@
 .caja-dato { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 12px; }
 .caja-dato span { display: block; color: #6b7280; font-size: 13px; }
 .caja-dato strong { display: block; font-size: 22px; margin-top: 4px; }
-.fila-controles { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; margin-top: 16px; }
-select, input { padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 14px; width: 110px; }
-select { width: auto; }
+.fila-controles { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-top: 14px; }
+input { padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 14px; width: 95px; }
 .btn-guardar { padding: 10px 16px; background: #16a34a; color: #fff; border: none; border-radius: 8px; font-weight: bold; cursor: pointer; }
 .btn-cambiar { padding: 9px 14px; background: #ffffff; color: #111827; border: 1px solid #cbd5e1; border-radius: 8px; font-weight: bold; cursor: pointer; }
+.btn-cmd { padding: 8px 12px; background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; border-radius: 8px; font-weight: bold; cursor: pointer; font-size: 13px; }
+.texto-comandos { font-size: 13px; color: #4b5563; font-weight: bold; }
 table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 14px; }
 th, td { text-align: left; padding: 8px; border-bottom: 1px solid #e5e7eb; }
 .oculto { display: none; }

@@ -1,111 +1,120 @@
-﻿const PERFILES_ARDUINO = {
+﻿const PERFILES = {
   platano: {
     nombre: "Plátano",
-    medio: 40,
-    alto: 120,
-    subtitulo: "Plátano — Medio: +40 (Con descuento) | Alto: +120 (Prioritaria 24h) | 9600 baudios."
+    codigoSerie: "1",
+    medioDefecto: 40,
+    altoDefecto: 120,
+    subtitulo: "Plátano (comando '1') — Umbrales por defecto: descuento 40, prioritaria 24h 120."
   },
   pimiento: {
     nombre: "Pimiento",
-    medio: 20,
-    alto: 60,
-    subtitulo: "Pimiento — Medio: +20 (Con descuento) | Alto: +60 (Prioritaria 24h) | 9600 baudios."
+    codigoSerie: "2",
+    medioDefecto: 20,
+    altoDefecto: 60,
+    subtitulo: "Pimiento (comando '2') — Umbrales por defecto: descuento 20, prioritaria 24h 60."
   }
 };
 
 let productoActivo = null;
+let estadoPuerta = 0;
 const historial = [];
 
-function calcularDestino(mq3, mq135, base3, base135, perfil) {
+function evaluarDestino(mq3, mq135, base3, base135, medio, alto) {
   const sube3 = Math.max(0, mq3 - base3);
   const sube135 = Math.max(0, mq135 - base135);
   const mayor = Math.max(sube3, sube135);
 
-  if (mayor >= perfil.alto) {
-    return { destino: "Prioritaria 24h", led: "D6 Rojo", mayor };
+  if (mayor >= alto) {
+    return { destino: "Prioritaria 24h", mayor };
   }
-  if (mayor >= perfil.medio) {
-    return { destino: "Con descuento", led: "D5 Amarillo", mayor };
+  if (mayor >= medio) {
+    return { destino: "Con descuento", mayor };
   }
-  return { destino: "Venta regular", led: "D4 Verde", mayor };
+  return { destino: "Venta regular", mayor };
 }
 
-function actualizarPantalla() {
+function mostrarPantalla() {
   const sel = document.getElementById("pantalla-seleccion");
   const op = document.getElementById("pantalla-operacion");
 
-  if (!productoActivo || !PERFILES_ARDUINO[productoActivo]) {
+  if (!productoActivo || !PERFILES[productoActivo]) {
     sel.classList.remove("oculto");
     op.classList.add("oculto");
     return;
   }
 
-  const perfil = PERFILES_ARDUINO[productoActivo];
+  const p = PERFILES[productoActivo];
   sel.classList.add("oculto");
   op.classList.remove("oculto");
 
-  document.getElementById("etiqueta-producto").textContent = `MODO MANUAL • ${perfil.nombre.toUpperCase()}`;
-  document.getElementById("titulo-producto").textContent = `Operación — ${perfil.nombre}`;
-  document.getElementById("subtitulo-producto").textContent = perfil.subtitulo;
-  actualizarDesdeInputs();
+  document.getElementById("etiqueta-producto").textContent = `MODO MANUAL • ${p.nombre.toUpperCase()}`;
+  document.getElementById("titulo-producto").textContent = `Operación — ${p.nombre}`;
+  document.getElementById("subtitulo-producto").textContent = p.subtitulo;
+  actualizarCalculo();
 }
 
-function elegirProducto(producto) {
-  if (!PERFILES_ARDUINO[producto]) return;
-  productoActivo = producto;
-  localStorage.setItem("horizon_producto_manual", producto);
+function elegirProducto(prod) {
+  if (!PERFILES[prod]) return;
+  productoActivo = prod;
+  localStorage.setItem("horizon_producto_manual", prod);
+
+  const p = PERFILES[prod];
+  document.getElementById("input-medio").value = p.medioDefecto;
+  document.getElementById("input-alto").value = p.altoDefecto;
   document.getElementById("aviso-estado").textContent = "";
-  actualizarPantalla();
+
+  enviarComando(p.codigoSerie);
+  mostrarPantalla();
 }
 
 function cambiarProducto() {
   productoActivo = null;
   localStorage.removeItem("horizon_producto_manual");
-  actualizarPantalla();
+  mostrarPantalla();
 }
 
-function actualizarDesdeInputs() {
+function actualizarCalculo() {
   if (!productoActivo) return;
-  const perfil = PERFILES_ARDUINO[productoActivo];
   const mq3 = Number(document.getElementById("input-mq3").value || 0);
   const mq135 = Number(document.getElementById("input-mq135").value || 0);
   const base3 = Number(document.getElementById("input-base3").value || 0);
   const base135 = Number(document.getElementById("input-base135").value || 0);
-  const puerta = Number(document.getElementById("select-puerta").value || 0);
+  const medio = Number(document.getElementById("input-medio").value || 0);
+  const alto = Number(document.getElementById("input-alto").value || 0);
 
-  const calc = calcularDestino(mq3, mq135, base3, base135, perfil);
+  const res = evaluarDestino(mq3, mq135, base3, base135, medio, alto);
 
   document.getElementById("val-mq3").textContent = mq3;
   document.getElementById("val-mq135").textContent = mq135;
-  document.getElementById("val-puerta").textContent = puerta === 1 ? "Cerrada" : "Abierta";
-  document.getElementById("val-destino").textContent = calc.destino;
+  document.getElementById("val-puerta").textContent = estadoPuerta === 1 ? "Cerrada" : "Abierta";
+  document.getElementById("val-destino").textContent = res.destino;
 }
 
-function registrarLote() {
+function registrarMedicion() {
   if (!productoActivo) return;
-  const perfil = PERFILES_ARDUINO[productoActivo];
+  const p = PERFILES[productoActivo];
   const mq3 = Number(document.getElementById("input-mq3").value || 0);
   const mq135 = Number(document.getElementById("input-mq135").value || 0);
   const base3 = Number(document.getElementById("input-base3").value || 0);
   const base135 = Number(document.getElementById("input-base135").value || 0);
-  const puerta = Number(document.getElementById("select-puerta").value || 0);
+  const medio = Number(document.getElementById("input-medio").value || 0);
+  const alto = Number(document.getElementById("input-alto").value || 0);
 
-  const calc = calcularDestino(mq3, mq135, base3, base135, perfil);
+  const res = evaluarDestino(mq3, mq135, base3, base135, medio, alto);
 
   historial.unshift({
     hora: new Date().toLocaleTimeString(),
-    producto: perfil.nombre,
-    sensores: `${mq3} / ${mq135}`,
-    subida: `+${calc.mayor}`,
-    destino: calc.destino
+    producto: p.nombre,
+    lecturas: `${mq3} / ${mq135}`,
+    subida: `+${res.mayor}`,
+    destino: res.destino
   });
 
-  renderizarTabla();
-  document.getElementById("aviso-estado").textContent =
-    `Guardado (${perfil.nombre}, puerta ${puerta === 1 ? "cerrada" : "abierta"}): ${calc.destino} (${calc.led})`;
+  renderizarHistorial();
+  document.getElementById("aviso-estado").textContent = `Registrado (${p.nombre}): ${res.destino}`;
 }
 
-function renderizarTabla() {
+function renderizarHistorial() {
   const tbody = document.getElementById("historial-cuerpo");
   tbody.innerHTML = "";
   historial.slice(0, 20).forEach((item) => {
@@ -113,7 +122,7 @@ function renderizarTabla() {
     tr.innerHTML = `
       <td>${item.hora}</td>
       <td>${item.producto}</td>
-      <td>${item.sensores}</td>
+      <td>${item.lecturas}</td>
       <td>${item.subida}</td>
       <td>${item.destino}</td>
     `;
@@ -121,28 +130,47 @@ function renderizarTabla() {
   });
 }
 
-async function intentarLeerSerialLocal() {
+async function enviarComando(cmd) {
+  try {
+    const res = await fetch("/api/comando", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ comando: cmd })
+    });
+    if (!res.ok) return;
+    const data = await res.json();
+    if (data.mensaje) {
+      document.getElementById("aviso-estado").textContent = data.mensaje;
+    }
+  } catch (_) {
+    // En GitHub Pages (estático) no hay servidor Serial local
+  }
+}
+
+async function sincronizarSerial() {
   try {
     const res = await fetch("/api/serial", { cache: "no-store" });
     if (!res.ok) return;
     const data = await res.json();
     if (!data.ok || !data.conectado) return;
 
-    document.getElementById("input-mq3").value = data.mq3;
-    document.getElementById("input-mq135").value = data.mq135;
-    document.getElementById("select-puerta").value = String(data.puerta);
-    actualizarDesdeInputs();
+    estadoPuerta = Number(data.puerta || 0);
+    document.getElementById("input-mq3").value = Number(data.mq3 || 0);
+    document.getElementById("input-mq135").value = Number(data.mq135 || 0);
+    actualizarCalculo();
   } catch (_) {
-    // En GitHub Pages (estático) no existe /api/serial y funciona normal sin errores
+    // Ignorado en modo estático
   }
 }
 
 document.addEventListener("DOMContentLoaded", () => {
   const guardado = localStorage.getItem("horizon_producto_manual");
-  if (guardado && PERFILES_ARDUINO[guardado]) {
+  if (guardado && PERFILES[guardado]) {
     productoActivo = guardado;
+    document.getElementById("input-medio").value = PERFILES[guardado].medioDefecto;
+    document.getElementById("input-alto").value = PERFILES[guardado].altoDefecto;
   }
-  actualizarPantalla();
-  renderizarTabla();
-  setInterval(intentarLeerSerialLocal, 1000);
+  mostrarPantalla();
+  renderizarHistorial();
+  setInterval(sincronizarSerial, 1000);
 });

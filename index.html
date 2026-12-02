@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Horizon — Modo Manual (Plátano / Pimiento)</title>
+  <title>Horizon — Selección Manual</title>
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
@@ -12,7 +12,7 @@
     <section id="pantalla-seleccion" class="tarjeta">
       <span class="etiqueta">MODO MANUAL • SIN CÁMARA</span>
       <h1>Selecciona el producto</h1>
-      <p class="descripcion">Elige manualmente <strong>Plátano</strong> o <strong>Pimiento</strong> para pasar a la vista de operación.</p>
+      <p class="descripcion">Elige manualmente <strong>Plátano</strong> o <strong>Pimiento</strong> para entrar a la vista de operación.</p>
 
       <div class="botones-producto">
         <button type="button" class="btn-producto" onclick="elegirProducto('platano')">
@@ -30,13 +30,13 @@
         <div>
           <span class="etiqueta" id="etiqueta-producto">MODO MANUAL</span>
           <h1 id="titulo-producto">Operación</h1>
-          <p class="descripcion" id="subtitulo-producto">Umbrales y lecturas compatibles con tu Arduino UNO (9600 baudios).</p>
+          <p class="descripcion" id="subtitulo-producto">Compatible con tu Arduino UNO a 9600 baudios.</p>
         </div>
         <button type="button" class="btn-cambiar" onclick="cambiarProducto()">Cambiar Plátano / Pimiento</button>
       </div>
 
       <div class="tarjeta">
-        <h2>Lecturas y evaluación (MQ-3 / MQ-135 / Puerta)</h2>
+        <h2>Lecturas y destino (MQ-3 / MQ-135 / Puerta)</h2>
         <div class="grid-lecturas">
           <div class="caja-dato">
             <span>MQ-3 (A0)</span>
@@ -48,7 +48,7 @@
           </div>
           <div class="caja-dato">
             <span>Puerta (D3)</span>
-            <strong id="val-puerta">--</strong>
+            <strong id="val-puerta">Abierta</strong>
           </div>
           <div class="caja-dato">
             <span>Destino estimado</span>
@@ -59,29 +59,41 @@
         <div class="fila-controles">
           <label>
             MQ-3:
-            <input type="number" id="input-mq3" value="0" min="0" max="1023" oninput="actualizarDesdeInputs()" />
+            <input type="number" id="input-mq3" value="0" min="0" max="1023" oninput="actualizarCalculo()" />
           </label>
           <label>
             MQ-135:
-            <input type="number" id="input-mq135" value="0" min="0" max="1023" oninput="actualizarDesdeInputs()" />
+            <input type="number" id="input-mq135" value="0" min="0" max="1023" oninput="actualizarCalculo()" />
           </label>
           <label>
             Base MQ-3:
-            <input type="number" id="input-base3" value="0" min="0" max="1023" oninput="actualizarDesdeInputs()" />
+            <input type="number" id="input-base3" value="0" min="0" max="1023" oninput="actualizarCalculo()" />
           </label>
           <label>
             Base MQ-135:
-            <input type="number" id="input-base135" value="0" min="0" max="1023" oninput="actualizarDesdeInputs()" />
+            <input type="number" id="input-base135" value="0" min="0" max="1023" oninput="actualizarCalculo()" />
           </label>
           <label>
-            Puerta:
-            <select id="select-puerta" onchange="actualizarDesdeInputs()">
-              <option value="1">Cerrada (1)</option>
-              <option value="0">Abierta (0)</option>
-            </select>
+            Umbral medio:
+            <input type="number" id="input-medio" value="40" min="1" max="1023" oninput="actualizarCalculo()" />
           </label>
-          <button type="button" class="btn-guardar" onclick="registrarLote()">Registrar medición</button>
+          <label>
+            Umbral alto:
+            <input type="number" id="input-alto" value="120" min="1" max="1023" oninput="actualizarCalculo()" />
+          </label>
+          <button type="button" class="btn-guardar" onclick="registrarMedicion()">Registrar</button>
         </div>
+
+        <div class="fila-controles">
+          <span class="texto-comandos">Comandos Serial Arduino (9600):</span>
+          <button type="button" class="btn-cmd" onclick="enviarComando('A')">A (Aire limpio)</button>
+          <button type="button" class="btn-cmd" onclick="enviarComando('F')">F (Fresco)</button>
+          <button type="button" class="btn-cmd" onclick="enviarComando('M')">M (Maduro)</button>
+          <button type="button" class="btn-cmd" onclick="enviarComando('D')">D (Desgastada)</button>
+          <button type="button" class="btn-cmd" onclick="enviarComando('V')">V (Ver valores)</button>
+          <button type="button" class="btn-cmd" onclick="enviarComando('B')">B (Borrar ref.)</button>
+        </div>
+
         <p id="aviso-estado" class="aviso"></p>
       </div>
 
