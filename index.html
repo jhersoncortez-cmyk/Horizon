@@ -3,16 +3,16 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Horizon — Selección Manual</title>
+  <title>Horizon — Modo Manual (Plátano / Pimiento)</title>
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
   <main class="contenedor">
-    <!-- INICIO MANUAL: ELIGE PLÁTANO O PIMIENTO -->
+    <!-- PASO 1: SELECCIÓN MANUAL INICIAL -->
     <section id="pantalla-seleccion" class="tarjeta">
       <span class="etiqueta">MODO MANUAL • SIN CÁMARA</span>
       <h1>Selecciona el producto</h1>
-      <p class="descripcion">Elige manualmente <strong>Plátano</strong> o <strong>Pimiento</strong> para entrar a la vista de operación normal.</p>
+      <p class="descripcion">Elige manualmente <strong>Plátano</strong> o <strong>Pimiento</strong> para pasar a la vista de operación.</p>
 
       <div class="botones-producto">
         <button type="button" class="btn-producto" onclick="elegirProducto('platano')">
@@ -24,47 +24,77 @@
       </div>
     </section>
 
-    <!-- VISTA NORMAL DE OPERACIÓN TRAS ELEGIR -->
+    <!-- PASO 2: VISTA DE OPERACIÓN -->
     <section id="pantalla-operacion" class="oculto">
       <div class="tarjeta cabecera-operacion">
         <div>
           <span class="etiqueta" id="etiqueta-producto">MODO MANUAL</span>
           <h1 id="titulo-producto">Operación</h1>
-          <p class="descripcion" id="subtitulo-producto">Flujo manual activo sin cámara.</p>
+          <p class="descripcion" id="subtitulo-producto">Umbrales y lecturas compatibles con tu Arduino UNO (9600 baudios).</p>
         </div>
         <button type="button" class="btn-cambiar" onclick="cambiarProducto()">Cambiar Plátano / Pimiento</button>
       </div>
 
       <div class="tarjeta">
-        <h2>Registro y clasificación manual</h2>
+        <h2>Lecturas y evaluación (MQ-3 / MQ-135 / Puerta)</h2>
+        <div class="grid-lecturas">
+          <div class="caja-dato">
+            <span>MQ-3 (A0)</span>
+            <strong id="val-mq3">0</strong>
+          </div>
+          <div class="caja-dato">
+            <span>MQ-135 (A1)</span>
+            <strong id="val-mq135">0</strong>
+          </div>
+          <div class="caja-dato">
+            <span>Puerta (D3)</span>
+            <strong id="val-puerta">--</strong>
+          </div>
+          <div class="caja-dato">
+            <span>Destino estimado</span>
+            <strong id="val-destino">Venta regular</strong>
+          </div>
+        </div>
+
         <div class="fila-controles">
           <label>
-            Estado:
-            <select id="estado-clasificacion"></select>
-          </label>
-          <label>
             MQ-3:
-            <input type="number" id="mq3-valor" value="0" min="0" max="1023" />
+            <input type="number" id="input-mq3" value="0" min="0" max="1023" oninput="actualizarDesdeInputs()" />
           </label>
           <label>
             MQ-135:
-            <input type="number" id="mq135-valor" value="0" min="0" max="1023" />
+            <input type="number" id="input-mq135" value="0" min="0" max="1023" oninput="actualizarDesdeInputs()" />
           </label>
-          <button type="button" class="btn-guardar" onclick="guardarRegistro()">Guardar</button>
+          <label>
+            Base MQ-3:
+            <input type="number" id="input-base3" value="0" min="0" max="1023" oninput="actualizarDesdeInputs()" />
+          </label>
+          <label>
+            Base MQ-135:
+            <input type="number" id="input-base135" value="0" min="0" max="1023" oninput="actualizarDesdeInputs()" />
+          </label>
+          <label>
+            Puerta:
+            <select id="select-puerta" onchange="actualizarDesdeInputs()">
+              <option value="1">Cerrada (1)</option>
+              <option value="0">Abierta (0)</option>
+            </select>
+          </label>
+          <button type="button" class="btn-guardar" onclick="registrarLote()">Registrar medición</button>
         </div>
-        <p id="aviso-guardado" class="aviso"></p>
+        <p id="aviso-estado" class="aviso"></p>
       </div>
 
       <div class="tarjeta">
-        <h2>Historial manual</h2>
+        <h2>Historial de mediciones</h2>
         <table>
           <thead>
             <tr>
               <th>Hora</th>
               <th>Producto</th>
-              <th>Estado</th>
-              <th>MQ-3</th>
-              <th>MQ-135</th>
+              <th>MQ-3 / MQ-135</th>
+              <th>Subida máx.</th>
+              <th>Destino</th>
             </tr>
           </thead>
           <tbody id="historial-cuerpo"></tbody>
