@@ -1,7 +1,7 @@
-venv/
+﻿node_modules/
 __pycache__/
-*.pyc
+*.py[cod]
+.venv/
+venv/
 .env
-Referencias/
-
-Referencias/
+.DS_Store

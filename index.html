@@ -1,199 +1,74 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="es">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Estación Horizon IoT | Control de Madurez y Precios Dinámicos</title>
-  <link rel="stylesheet" href="styles.css">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Horizon — Selección Manual</title>
+  <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
-  <header class="topbar">
-    <div class="brand">
-      <h1>Estación <span>Horizon</span> IoT</h1>
-      <p>Proyecto Horizon - Sistema de Triaje por Gas Etileno y Detección Inteligente</p>
-    </div>
-    <div class="hardware-controls">
-      <span id="connection-status" class="status-badge disconnected">Arduino Desconectado</span>
-      <button id="btn-connect-arduino" class="btn btn-primary">Conectar Arduino Uno (USB)</button>
-      <button id="btn-back-home" class="btn btn-home" hidden>Volver al inicio</button>
-    </div>
-  </header>
+  <main class="contenedor">
+    <!-- INICIO MANUAL: ELIGE PLÁTANO O PIMIENTO -->
+    <section id="pantalla-seleccion" class="tarjeta">
+      <span class="etiqueta">MODO MANUAL • SIN CÁMARA</span>
+      <h1>Selecciona el producto</h1>
+      <p class="descripcion">Elige manualmente <strong>Plátano</strong> o <strong>Pimiento</strong> para entrar a la vista de operación normal.</p>
 
-  <main class="dashboard-grid">
-    <!-- VISTA 1: INICIO (Plátano, Pimiento y Automático) -->
-    <section id="view-home" class="card sensor-panel">
-      <div class="card-header">
-        <h2>Estación Horizon IoT - Seleccionar Modo de Evaluación</h2>
-      </div>
-      <div class="form-grid">
-        <div class="form-actions">
-          <button id="btn-select-platano" class="btn btn-primary full-width">Plátano</button>
-        </div>
-        <div class="form-actions">
-          <button id="btn-select-pimiento" class="btn btn-secondary full-width">Pimiento</button>
-        </div>
-        <div class="form-actions">
-          <button id="btn-select-automatico" class="btn btn-outline full-width">Automático</button>
-        </div>
+      <div class="botones-producto">
+        <button type="button" class="btn-producto" onclick="elegirProducto('platano')">
+          🍌 Plátano
+        </button>
+        <button type="button" class="btn-producto" onclick="elegirProducto('pimiento')">
+          🌶️ Pimiento
+        </button>
       </div>
     </section>
 
-    <!-- VISTA 2: PLÁTANO (Venta por Mano) -->
-    <section id="view-platano" class="card sensor-panel" hidden>
-      <div class="card-header">
-        <h2>Evaluación de Plátano (Venta por Mano)</h2>
-        <button id="btn-scan-platano" class="btn btn-primary">Iniciar escaneo</button>
+    <!-- VISTA NORMAL DE OPERACIÓN TRAS ELEGIR -->
+    <section id="pantalla-operacion" class="oculto">
+      <div class="tarjeta cabecera-operacion">
+        <div>
+          <span class="etiqueta" id="etiqueta-producto">MODO MANUAL</span>
+          <h1 id="titulo-producto">Operación</h1>
+          <p class="descripcion" id="subtitulo-producto">Flujo manual activo sin cámara.</p>
+        </div>
+        <button type="button" class="btn-cambiar" onclick="cambiarProducto()">Cambiar Plátano / Pimiento</button>
       </div>
 
-      <div class="gauge-container">
-        <div class="gauge-header">
-          <span class="sensor-label">Etileno Medido (ppm):</span>
-          <strong id="platano-ppm-display" class="ppm-value">0.00 ppm</strong>
+      <div class="tarjeta">
+        <h2>Registro y clasificación manual</h2>
+        <div class="fila-controles">
+          <label>
+            Estado:
+            <select id="estado-clasificacion"></select>
+          </label>
+          <label>
+            MQ-3:
+            <input type="number" id="mq3-valor" value="0" min="0" max="1023" />
+          </label>
+          <label>
+            MQ-135:
+            <input type="number" id="mq135-valor" value="0" min="0" max="1023" />
+          </label>
+          <button type="button" class="btn-guardar" onclick="guardarRegistro()">Guardar</button>
         </div>
-
-        <div class="meter-track">
-          <div id="platano-meter-fill" class="meter-fill"></div>
-        </div>
-
-        <div class="meter-labels">
-          <span id="platano-label-zero">0 ppm</span>
-          <span id="platano-label-mid">Medio: 25.0 ppm</span>
-          <span id="platano-label-max">Máximo: 50.0 ppm</span>
-        </div>
-
-        <div id="platano-alert" class="alert-box status-fresh">
-          <strong>Estado:</strong> Presiona "Iniciar escaneo" para medir el etileno del plátano.
-        </div>
+        <p id="aviso-guardado" class="aviso"></p>
       </div>
 
-      <div class="simulation-bar">
-        <label for="platano-slider">Simulador de lectura de etileno del prototipo (Plátano, ppm):</label>
-        <input type="range" id="platano-slider" min="0" max="50" step="0.5" value="0">
-      </div>
-
-      <div class="form-grid" style="margin-top: 1.25rem;">
-        <div class="form-group">
-          <label for="platano-costo-mano">Costo de la mano de plátano (S/):</label>
-          <input type="number" id="platano-costo-mano" step="0.01" min="0.01" value="2.50">
-        </div>
-        <div class="form-group">
-          <label for="platano-venta-mano">Precio de venta actual por mano (S/):</label>
-          <input type="number" id="platano-venta-mano" step="0.01" min="0.01" value="4.00">
-        </div>
-      </div>
-
-      <div class="pricing-cards" style="margin-top: 1.25rem;">
-        <div class="price-box">
-          <span>Costo por Mano</span>
-          <strong id="platano-box-costo">S/ 2.50</strong>
-          <small>Precio de compra / lote</small>
-        </div>
-        <div class="price-box">
-          <span>Venta Estándar por Mano</span>
-          <strong id="platano-box-venta">S/ 4.00</strong>
-          <small>Precio habitual en tienda</small>
-        </div>
-        <div class="price-box highlight">
-          <span>Precio Ajustado por Etileno</span>
-          <strong id="platano-box-ajustado">S/ 4.00</strong>
-          <small id="platano-nota-precio">Superior al costo de la mano</small>
-        </div>
-      </div>
-    </section>
-
-    <!-- VISTA 3: PIMIENTO (Por Kilo o Por Unidad) -->
-    <section id="view-pimiento" class="card sensor-panel" hidden>
-      <div class="card-header">
-        <h2>Evaluación de Pimiento</h2>
-        <button id="btn-scan-pimiento" class="btn btn-primary">Iniciar escaneo</button>
-      </div>
-
-      <div class="product-selector" style="margin-bottom: 1rem;">
-        <label for="pimiento-unidad-select">Modalidad de venta:</label>
-        <select id="pimiento-unidad-select">
-          <option value="kilo">Por kilo</option>
-          <option value="unidad">Por unidad</option>
-        </select>
-      </div>
-
-      <div class="gauge-container">
-        <div class="gauge-header">
-          <span class="sensor-label">Etileno Medido (ppm):</span>
-          <strong id="pimiento-ppm-display" class="ppm-value">0.00 ppm</strong>
-        </div>
-
-        <div class="meter-track">
-          <div id="pimiento-meter-fill" class="meter-fill"></div>
-        </div>
-
-        <div class="meter-labels">
-          <span id="pimiento-label-zero">0 ppm</span>
-          <span id="pimiento-label-mid">Medio: 2.5 ppm</span>
-          <span id="pimiento-label-max">Máximo: 5.0 ppm</span>
-        </div>
-
-        <div id="pimiento-alert" class="alert-box status-fresh">
-          <strong>Estado:</strong> Presiona "Iniciar escaneo" para medir el etileno del pimiento.
-        </div>
-      </div>
-
-      <div class="simulation-bar">
-        <label for="pimiento-slider">Simulador de lectura de etileno del prototipo (Pimiento, ppm):</label>
-        <input type="range" id="pimiento-slider" min="0" max="5" step="0.1" value="0">
-      </div>
-
-      <div class="form-grid" style="margin-top: 1.25rem;">
-        <div class="form-group">
-          <label id="pimiento-label-costo" for="pimiento-costo-input">Costo del pimiento por kilo (S/):</label>
-          <input type="number" id="pimiento-costo-input" step="0.01" min="0.01" value="3.00">
-        </div>
-        <div class="form-group">
-          <label id="pimiento-label-venta" for="pimiento-venta-input">Precio de venta actual por kilo (S/):</label>
-          <input type="number" id="pimiento-venta-input" step="0.01" min="0.01" value="5.00">
-        </div>
-      </div>
-
-      <div class="pricing-cards" style="margin-top: 1.25rem;">
-        <div class="price-box">
-          <span id="pimiento-box-costo-title">Costo por Kilo</span>
-          <strong id="pimiento-box-costo">S/ 3.00</strong>
-          <small>Precio base del lote</small>
-        </div>
-        <div class="price-box">
-          <span id="pimiento-box-venta-title">Venta Actual por Kilo</span>
-          <strong id="pimiento-box-venta">S/ 5.00</strong>
-          <small>Precio habitual</small>
-        </div>
-        <div class="price-box highlight">
-          <span id="pimiento-box-ajustado-title">Precio Ajustado por Kilo</span>
-          <strong id="pimiento-box-ajustado">S/ 5.00</strong>
-          <small id="pimiento-nota-precio">Superior al precio de compra</small>
-        </div>
-      </div>
-    </section>
-
-    <!-- VISTA 4: AUTOMÁTICO (Detección de Cámara + Arduino Uno) -->
-    <section id="view-automatico" class="card sensor-panel" hidden>
-      <div class="card-header">
-        <h2>Detección Automática por Cámara y Arduino Uno - Estación Horizon</h2>
-        <button id="btn-detect-camera" class="btn btn-primary">Detectar con cámara</button>
-      </div>
-
-      <div id="camera-detection-alert" class="alert-box status-mid">
-        <strong>Alerta de Cámara:</strong> <span id="camera-detection-text">Esperando señal de la cámara conectada al Arduino Uno...</span>
-      </div>
-
-      <div class="hardware-controls" style="margin-top: 1rem;">
-        <button id="btn-confirm-detection" class="btn btn-primary" disabled>Confirmar</button>
-        <button id="btn-reject-detection" class="btn btn-outline" disabled>Rechazar</button>
-      </div>
-
-      <div class="simulation-bar" style="margin-top: 1.25rem;">
-        <label for="sim-camera-select">Simular captura de IA de la cámara (si no hay señal serial entrante):</label>
-        <select id="sim-camera-select">
-          <option value="platano">Cámara detecta: Plátano</option>
-          <option value="pimiento">Cámara detecta: Pimiento</option>
-        </select>
+      <div class="tarjeta">
+        <h2>Historial manual</h2>
+        <table>
+          <thead>
+            <tr>
+              <th>Hora</th>
+              <th>Producto</th>
+              <th>Estado</th>
+              <th>MQ-3</th>
+              <th>MQ-135</th>
+            </tr>
+          </thead>
+          <tbody id="historial-cuerpo"></tbody>
+        </table>
       </div>
     </section>
   </main>
